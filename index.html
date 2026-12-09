@@ -61,6 +61,7 @@ nav::-webkit-scrollbar{display:none}
 input,select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .note{font-size:.78rem;color:var(--mut)}
+.foot{text-align:center;margin:28px 0}.foot button{color:var(--mut);font-size:.8rem;text-decoration:underline}
 .del{margin-top:6px;padding:5px;border-radius:9px;font-size:.78rem;color:#b4572a;border:1px solid var(--bd)}
 </style>
 </head>
@@ -71,10 +72,38 @@ input,select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid va
   <p class="hint" id="hint"></p>
   <nav id="brands" aria-label="الماركات"></nav>
   <main id="grid"></main>
+  <p class="foot"><button data-act="login" id="lg"></button></p>
 </div>
 <div id="bar"><button data-act="cart" id="cartBtn" disabled><span id="cc">السلة فارغة</span><span id="ct"></span></button></div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 
+<script>
+/* ===== إعدادات Firebase: عدّل هنا ===== */
+var FB_CONFIG={apiKey:"AIzaSyD00qaj0WkJ3YKT-no3XhPB9EhGt2pbt4g",authDomain:"farwq-1ffe5.firebaseapp.com",projectId:"farwq-1ffe5",appId:"1:998371975089:web:92a9f3e3dff81df58ee790"};
+var ADMIN_EMAIL="admin@tm-shop.com";
+var ADMIN_PREFIX="TM-"; /* كلمة مرور Firebase = TM- + رمز الدخول */
+/* ===== نهاية الإعدادات ===== */
+window.fbReady=new Promise(function(r){window._fbres=r});
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,onSnapshot,addDoc,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+try{
+  if(!FB_CONFIG.apiKey)throw 0;
+  const app=initializeApp(FB_CONFIG),auth=getAuth(app),fs=getFirestore(app);
+  const wrap=d=>({id:d.id,exists:true,data:()=>d.data()});
+  window._fbres({
+    db:{
+      collection:n=>({onSnapshot:(f,e)=>onSnapshot(collection(fs,n),s=>f({docs:s.docs.map(wrap)}),e),add:x=>addDoc(collection(fs,n),x)}),
+      doc:p=>{const r=doc(fs,...p.split('/'));return{onSnapshot:(f,e)=>onSnapshot(r,s=>f({exists:s.exists(),data:()=>s.data()}),e),set:x=>setDoc(r,x),delete:()=>deleteDoc(r)}}
+    },
+    login:(e,p)=>signInWithEmailAndPassword(auth,e,p),
+    logout:()=>signOut(auth),
+    onAuth:f=>onAuthStateChanged(auth,f)
+  });
+}catch(e){window._fbres(null)}
+</script>
 <script>
 var KEY='phoneshop_v1';
 var D={brands:['Samsung','Tecno','Infinix','Apple'],products:[
@@ -86,96 +115,24 @@ var D={brands:['Samsung','Tecno','Infinix','Apple'],products:[
 {id:6,b:'Infinix',n:'Note 40 256GB',r:315000,w:290000,m:5},
 {id:7,b:'Apple',n:'iPhone 13 128GB',r:700000,w:665000,m:3},
 {id:8,b:'Apple',n:'iPhone 15 128GB',r:1050000,w:1010000,m:3}]};
-/* ===== إعدادات المتجر: عدّل هنا ===== */
-var SHOP_PHONE=''; /* رقم واتساب بصيغة 9647701234567 */
-var SHOPDATA={
- "brands": [
-  "Samsung",
-  "Tecno",
-  "Infinix",
-  "Apple"
- ],
- "products": [
-  {
-   "b": "Samsung",
-   "i": "",
-   "id": 1,
-   "m": 1,
-   "n": "Galaxy A15 128GB",
-   "r": 275000,
-   "w": 255000
-  },
-  {
-   "b": "Samsung",
-   "i": "",
-   "id": 2,
-   "m": 1,
-   "n": "Galaxy A35 256GB",
-   "r": 480000,
-   "w": 450000
-  },
-  {
-   "b": "Tecno",
-   "i": "",
-   "id": 3,
-   "m": 1,
-   "n": "Spark 20 128GB",
-   "r": 205000,
-   "w": 185000
-  },
-  {
-   "b": "Tecno",
-   "i": "",
-   "id": 4,
-   "m": 1,
-   "n": "Camon 30 256GB",
-   "r": 380000,
-   "w": 350000
-  },
-  {
-   "b": "Infinix",
-   "i": "",
-   "id": 5,
-   "m": 1,
-   "n": "Hot 40 128GB",
-   "r": 190000,
-   "w": 172000
-  },
-  {
-   "b": "Infinix",
-   "i": "",
-   "id": 6,
-   "m": 1,
-   "n": "Note 40 256GB",
-   "r": 315000,
-   "w": 290000
-  },
-  {
-   "b": "Apple",
-   "i": "",
-   "id": 7,
-   "m": 1,
-   "n": "iPhone 13 128GB",
-   "r": 700000,
-   "w": 665000
-  },
-  {
-   "b": "Apple",
-   "i": "",
-   "id": 8,
-   "m": 1,
-   "n": "iPhone 15 128GB",
-   "r": 1050000,
-   "w": 1010000
-  }
- ]
-};
-/* ===== نهاية الإعدادات ===== */
-var S=SHOPDATA,DB=null,ADMIN=false,ST='ok';
-function emptyMsg(){return ST==='nodb'?'سجّل دخولك بحساب Claude حتى تشوف الأجهزة.':ST==='load'?'جاري التحميل...':ST==='err'||ST==='slow'?'ما كدرنا نوصل للبيانات، جرّب لاحقاً.':ADMIN?'ما كو أجهزة بعد. أضفها من الإدارة فوق.':'ما كو أجهزة بهذي الماركة هسه.'}
-
+var S={brands:[],products:[]},DB=null,ADMIN=false,ST='load';
+function emptyMsg(){return ST==='nodb'?'ما اشتغل الاتصال بقاعدة البيانات.':ST==='load'?'جاري التحميل...':ST==='err'||ST==='slow'?'ما كدرنا نوصل للبيانات، جرّب لاحقاً.':ADMIN?'ما كو أجهزة بعد. أضفها من الإدارة فوق.':'ما كو أجهزة بهذي الماركة هسه.'}
+(async function(){
+  try{
+        var F=await window.fbReady;window.FB=F;DB=F&&F.db;if(F)F.onAuth(function(u){ADMIN=!!(u&&u.email&&ADMIN_EMAIL&&u.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());render()});
+  }catch(e){DB=null}
+  if(!DB){ST='nodb';render();return}
+  var tm=setTimeout(function(){if(ST==='load'){ST='slow';render()}},10000);
+  var bad=function(){ST='err';render()};
+  DB.doc('settings/shop').onSnapshot(function(s){var d=s.exists?s.data():null;WA=d&&d.wa?String(d.wa):''},function(){});
+  DB.collection('brands').onSnapshot(function(s){
+    S.bd=s.docs.map(function(d){var x=d.data();return{id:d.id,n:x.n,o:x.o}}).sort(function(a,b){return a.o-b.o});S.brands=S.bd.map(function(x){return x.n});
+    ST='ok';clearTimeout(tm);render()},bad);
+  DB.collection('products').onSnapshot(function(s){
+    S.products=s.docs.map(function(d){return d.data()}).sort(function(a,b){return a.id-b.id});render()},bad);
+})();
 var mode='r',fil=null,cart={};
-var CODE='2005',UNLOCK=false,WA=SHOP_PHONE;
+var CODE='2005',UNLOCK=false,WA='';
 try{UNLOCK=localStorage.getItem('ps_u')==='1'}catch(e){}
 function lockView(){sheet('<div class="ph2"><h2>أسعار الجملة</h2><button class="x" data-act="close" aria-label="إغلاق">✕</button></div><div class="fld"><p class="note">هذا القسم لتجار الجملة. اكتب الكود الخاص بك.</p><input id="uc" type="password" inputmode="numeric" placeholder="الكود" autocomplete="off"><button class="btn p" data-act="unlock">فتح</button><p class="msg" id="um"></p></div>')}
 var $=function(i){return document.getElementById(i)};
@@ -187,6 +144,7 @@ function min(p){return mode==='w'?(p.m||1):1}
 
 function render(){
   document.querySelector('.gear').style.display=ADMIN?'':'none';
+  $('lg').textContent=ADMIN?'تسجيل خروج':'دخول المدير';
   document.querySelectorAll('#seg button').forEach(function(b){b.classList.toggle('on',b.dataset.v===mode)});
   $('hint').textContent=mode==='w'?'أسعار الجملة، مع حد أدنى للكمية لكل جهاز.':'أسعار المفرد، تشتري قطعة أو أكثر.';
   var h='<button class="chip'+(fil===null?' on':'')+'" data-act="brand" data-v="">الكل</button>';
@@ -199,7 +157,7 @@ function render(){
     g+='<div class="card"><div class="ph">'+(p.i?'<img alt="" src="'+p.i+'">':'📱')+'</div><span class="br">'+esc(p.b)+'</span><h3>'+esc(p.n)+'</h3><div class="pr">'+money(price(p))+'</div>'
      +'<div class="sm">'+(mode==='w'&&min(p)>1?'الحد الأدنى '+min(p)+' قطع':'')+'</div>'
      +(q?'<div class="step"><button data-act="inc" data-v="'+p.id+'" aria-label="زيادة">+</button><b>'+q+'</b><button data-act="dec" data-v="'+p.id+'" aria-label="نقصان">−</button></div>'
-        :'<button class="add" data-act="add" data-v="'+p.id+'">أضف للسلة</button>')+(ADMIN?'<button class="del" data-act="del" data-v="'+p.id+'">حذف</button>':'')+'</div>';
+        :'<button class="add" data-act="add" data-v="'+p.id+'">أضف للسلة</button>')+(ADMIN?'<button class="del" data-act="edit" data-v="'+p.id+'">تعديل</button><button class="del" data-act="del" data-v="'+p.id+'">حذف</button>':'')+'</div>';
   });
   $('grid').innerHTML=g||'<div class="empty">'+emptyMsg()+'</div>'||'<div class="empty">ما كو أجهزة بهذي الماركة بعد. أضفها من ⚙️</div>';
   var n=0,t=0;
@@ -231,7 +189,22 @@ function cartView(){
   sheet(h);
 }
 
-function adminView(){
+function lockLogin(){sheet('<div class="ph2"><h2>دخول المدير</h2><button class="x" data-act="close" aria-label="إغلاق">✕</button></div><div class="fld"><input id="lp" type="password" inputmode="numeric" placeholder="رمز الدخول" autocomplete="off"><button class="btn p" data-act="doLogin">دخول</button><p class="msg" id="lm"></p></div>')}
+var EDIT=null;
+function editView(id){var p=P(id);if(p)adminView(p)}
+function adminView(ep){
+  adminView0();
+  var bl='<div class="fld"><h3>الماركات الحالية</h3>';
+  (S.bd||[]).forEach(function(b){bl+='<div class="row"><div class="nm">'+esc(b.n)+'</div><button class="del" data-act="delBrand" data-v="'+esc(b.id)+'">حذف</button></div>'});
+  $('panel').insertAdjacentHTML('beforeend',bl+'</div>');
+  if(!S.products.length)$('panel').insertAdjacentHTML('beforeend','<div class="fld"><h3>بداية سريعة</h3><button class="btn p" data-act="seed">تحميل أجهزة تجريبية</button><p class="note">يضيف 4 ماركات و 8 أجهزة تكدر تعدّلها أو تحذفها.</p></div>');
+  if(!ep){EDIT=null;return}
+  EDIT=ep.id;
+  $('pb').value=ep.b;$('pn').value=ep.n;$('pr').value=ep.r;$('pw').value=ep.w;$('pm').value=ep.m||1;
+  document.querySelector('[data-act="addProd"]').textContent='حفظ التعديل';
+  $('pn').scrollIntoView({block:'center'});
+}
+function adminView0(){
   var h='<div class="ph2"><h2>إدارة المتجر</h2><button class="x" data-act="close" aria-label="إغلاق">✕</button></div>'
    +'<div class="fld"><h3>رقم واتساب للطلبات</h3><input id="wa" type="tel" inputmode="tel" placeholder="مثال: 07701234567" value="'+esc(WA.indexOf('964')===0?'0'+WA.slice(3):WA)+'"><button class="btn p" data-act="saveWA">حفظ الرقم</button><p class="msg" id="wm"></p></div>'
    +'<div class="fld"><h3>إضافة ماركة</h3><input id="nb" placeholder="مثال: Xiaomi"><button class="btn p" data-act="addBrand">إضافة الماركة</button></div>'
@@ -239,7 +212,7 @@ function adminView(){
   S.brands.forEach(function(b){h+='<option>'+esc(b)+'</option>'});
   h+='</select><input id="pn" placeholder="اسم الجهاز (مثال: Redmi Note 13)"><div class="two"><input id="pr" type="number" inputmode="decimal" placeholder="سعر المفرد (د.ع)"><input id="pw" type="number" inputmode="decimal" placeholder="سعر الجملة (د.ع)"></div>'
    +'<input id="pm" type="number" inputmode="numeric" placeholder="الحد الأدنى للجملة (قطع)"><label class="note" for="pi">صورة الجهاز (اختياري)</label><input id="pi" type="file" accept="image/*"><button class="btn p" data-act="addProd">إضافة الجهاز</button><p class="msg" id="am"></p></div>'
-   +'<p class="note">ملاحظة: كل شي تضيفه ينحفظ ويبين للزبائن. تكدر تحذف أي جهاز من بطاقته.</p>';
+   +'<p class="note">ملاحظة: كل شي تضيفه أو تعدّله ينحفظ ويبين للزبائن. للتعديل اضغط تعديل على بطاقة الجهاز.</p>';
   sheet(h);
 }
 
@@ -255,6 +228,24 @@ document.addEventListener('click',function(e){
   else if(a==='unlock'){
     if($('uc').value.trim()===CODE){UNLOCK=true;try{localStorage.setItem('ps_u','1')}catch(err){}closeSheet();mode='w';Object.keys(cart).forEach(function(k){var q=P(+k);if(q&&cart[k]<min(q))cart[k]=min(q)});render()}
     else $('um').textContent='الكود غير صحيح.';
+  }
+  else if(a==='seed'){
+    if(!DB)return;
+    var SB=['Samsung','Tecno','Infinix','Apple'];
+    var SP=[[1,'Samsung','Galaxy A15 128GB',275000,255000],[2,'Samsung','Galaxy A35 256GB',480000,450000],[3,'Tecno','Spark 20 128GB',205000,185000],[4,'Tecno','Camon 30 256GB',380000,350000],[5,'Infinix','Hot 40 128GB',190000,172000],[6,'Infinix','Note 40 256GB',315000,290000],[7,'Apple','iPhone 13 128GB',700000,665000],[8,'Apple','iPhone 15 128GB',1050000,1010000]];
+    SB.forEach(function(n,i){DB.doc('brands/b'+(i+1)).set({n:n,o:i+1})});
+    SP.forEach(function(x){DB.doc('products/p'+x[0]).set({id:x[0],b:x[1],n:x[2],r:x[3],w:x[4],m:1,i:''})});
+    closeSheet();
+  }
+  else if(a==='login'){if(ADMIN){FB.logout()}else lockLogin()}
+  else if(a==='doLogin'){
+    if(!window.FB)return;
+    FB.login(ADMIN_EMAIL,ADMIN_PREFIX+$('lp').value.trim()).then(function(){closeSheet()},function(){$('lm').textContent='الرمز غير صحيح.'});
+  }
+  else if(a==='edit'){editView(id)}
+  else if(a==='delBrand'){
+    if(!DB)return;
+    if(el.dataset.c){DB.doc('brands/'+v).delete().then(function(){fil=null;setTimeout(function(){render();adminView()},400)})}else{el.dataset.c='1';el.textContent='اضغط للتأكيد'}
   }
   else if(a==='saveWA'){
     if(!DB)return;
@@ -285,9 +276,9 @@ document.addEventListener('click',function(e){
   else if(a==='addProd'){
     var n=$('pn').value.trim(),r=parseFloat($('pr').value),w=parseFloat($('pw').value),m=parseInt($('pm').value,10)||1;
     if(!n||!(r>0)||!(w>0)){$('am').textContent='اكتب اسم الجهاز وسعر المفرد وسعر الجملة.';return}
-    var nid=Date.now();
+    var nid=EDIT||Date.now();
     var br=$('pb').value,f=$('pi').files[0];
-    var fin=function(img){if(!DB)return;DB.doc('products/p'+nid).set({id:nid,b:br,n:n,r:r,w:w,m:m,i:img||''}).then(function(){fil=br;render();closeSheet()},function(){$('am').textContent='ما انحفض الجهاز، جرّب ثانية.'})};
+    var fin=function(img){if(!DB)return;DB.doc('products/p'+nid).set({id:nid,b:br,n:n,r:r,w:w,m:m,i:img||(EDIT&&P(EDIT)?P(EDIT).i:'')}).then(function(){EDIT=null;fil=br;render();closeSheet()},function(){$('am').textContent='ما انحفض الجهاز، جرّب ثانية.'})};
     if(!f){fin('');return}
     var rd=new FileReader();
     rd.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);fin(c.toDataURL('image/jpeg',0.8))};im.onerror=function(){$('am').textContent='ما كدرت أقرأ الصورة.'};im.src=rd.result};
